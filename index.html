@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>燃燒實驗室 Combustion Lab｜化學計量・空燃比・排放傾向</title>
+<style>
+:root{--bg:#17110d;--panel:#241a12;--panel2:#2e2115;--ink:#f7ead9;--muted:#cbb59b;--accent:#ff8a3d;--accent2:#ffc24d;--cool:#57c7ff;--good:#7ee08a;--bad:#ff6b5e;--line:#4a3520;--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#5a2c10 0,transparent 60%),radial-gradient(800px 420px at 0 0,#33200f 0,transparent 55%),var(--bg);color:var(--ink);line-height:1.55}
+header{max-width:1120px;margin:0 auto;padding:28px 16px 8px}
+h1{margin:0;font-size:clamp(1.7rem,5vw,2.6rem);letter-spacing:.02em}
+h1 .flame{color:var(--accent)}
+.sub{color:var(--muted);margin:.4rem 0 0;max-width:46rem}
+main{max-width:1120px;margin:0 auto;padding:14px 16px 30px;display:grid;gap:16px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.card h2{margin:0 0 10px;font-size:1.12rem}
+.card h3{margin:14px 0 6px;font-size:1rem}
+.grid2{display:grid;gap:16px}
+@media(min-width:860px){.grid2{grid-template-columns:1fr 1fr}}
+.fuels{display:flex;flex-wrap:wrap;gap:8px}
+.fuels button{appearance:none;border:1px solid var(--line);background:#1c130c;color:var(--ink);border-radius:999px;padding:8px 14px;font-size:.98rem;cursor:pointer}
+.fuels button[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#2a1503;font-weight:700;border-color:transparent}
+.fuels button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cool);outline-offset:2px}
+label{font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);height:2rem}
+input[type=number],select{background:#1c130c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:1rem}
+.eq{font-size:clamp(1.05rem,3.4vw,1.45rem);font-weight:700;text-align:center;background:#160e08;border:1px dashed var(--line);border-radius:12px;padding:14px 8px;overflow-x:auto;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.stat{background:#1c130c;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat .k{color:var(--muted);font-size:.82rem}
+.stat .v{font-size:1.35rem;font-weight:800}
+.stat .u{color:var(--muted);font-size:.82rem;font-weight:400}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.9rem}
+.badge.rich{background:#5a1f16;color:#ffb4a6}.badge.lean{background:#123a4d;color:#a8e2ff}.badge.stoich{background:#1e4626;color:#b6f0bd}
+.bar-row{display:grid;grid-template-columns:5.2rem 1fr 7.5rem;gap:8px;align-items:center;margin:6px 0;font-size:.94rem}
+.bar-track{background:#160e08;border-radius:8px;height:18px;overflow:hidden;border:1px solid var(--line)}
+.bar-fill{height:100%;border-radius:8px;transition:width .25s}
+canvas{width:100%;height:auto;display:block;background:#160e08;border:1px solid var(--line);border-radius:12px}
+.note{color:var(--muted);font-size:.92rem}
+.warn{border-left:4px solid var(--accent2);background:rgba(255,194,77,.08);padding:10px 12px;border-radius:0 10px 10px 0}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem;color:var(--muted)}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.35em;vertical-align:-.05em}
+footer{max-width:1120px;margin:0 auto;padding:0 16px 34px;color:var(--muted);font-size:.88rem}
+a{color:var(--cool)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.row>div{flex:1 1 180px}
+output{font-weight:800;color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="flame">🔥</span> 燃燒實驗室 <span lang="en">Combustion Lab</span></h1>
+  <p class="sub">選一種燃料、拉動 λ（過量空氣係數），即時看完全燃燒方程式、化學計量空燃比、產物組成、絕熱火焰溫度估計，以及 CO／未燃碳氫／NO<sub>x</sub> 的<strong>定性傾向</strong>如何隨富油—貧油變化。</p>
+</header>
+<main>
+  <section class="card" aria-labelledby="h-fuel">
+    <h2 id="h-fuel">1️⃣ 選擇燃料</h2>
+    <div class="fuels" id="fuelBtns" role="group" aria-label="燃料選擇"></div>
+    <p class="note" id="fuelNote"></p>
+    <div class="eq" id="equation" aria-live="polite"></div>
+    <p class="note">上式為<strong>完全燃燒</strong>（碳→CO<sub>2</sub>、氫→H<sub>2</sub>O）的配平方程式，由燃料分子式 C<sub>a</sub>H<sub>b</sub>O<sub>c</sub> 自動生成：需氧量 = a + b/4 − c/2（mol O<sub>2</sub>／mol 燃料）。</p>
+    <div class="stats" id="stoichStats"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-lambda">
+    <h2 id="h-lambda">2️⃣ 調整 λ：富油 ⇄ 貧油</h2>
+    <label for="lambda">過量空氣係數 λ（lambda）＝ 實際空氣量 ÷ 化學計量空氣量：<output id="lambdaOut" for="lambda"></output></label>
+    <input type="range" id="lambda" min="0.6" max="1.8" step="0.01" value="1" aria-describedby="lambdaHelp">
+    <p class="note" id="lambdaHelp">λ &lt; 1 富油（空氣不足）、λ = 1 化學計量、λ &gt; 1 貧油（空氣過量）。當量比 φ（equivalence ratio）＝ 1/λ，φ &gt; 1 為富油。 <span id="regimeBadge"></span></p>
+    <div class="row">
+      <div>
+        <label for="fuelKg">燃料量（kg）</label><br>
+        <input type="number" id="fuelKg" min="0.001" max="100000" step="any" value="1">
+      </div>
+      <div class="note" id="massSummary" aria-live="polite"></div>
+    </div>
+    <div class="stats" id="runStats"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="h-products">
+      <h2 id="h-products">3️⃣ 產物組成（每 mol 燃料）</h2>
+      <div id="productBars"></div>
+      <p class="note">空氣模型：O<sub>2</sub> 質量分率取 <strong>23.2%</strong>（計算空燃比用）；莫耳比取 N<sub>2</sub>/O<sub>2</sub> ≈ <strong>3.76</strong>（氬氣等惰性氣體併入 N<sub>2</sub> 計）。</p>
+      <div class="warn note"><strong>富油時的不完全燃燒模型（簡化假設，非實測排放）：</strong>氧原子先供氫生成 H<sub>2</sub>O，剩餘氧再把碳氧化——先盡量生成 CO<sub>2</sub>，氧不足的部分生成 CO，仍不足的碳記為「未燃碳／碳氫代理物」；氫若連 H<sub>2</sub>O 都供不滿，剩餘以 H<sub>2</sub> 計。此「氧分配」邏輯只用來示範趨勢，真實引擎的 CO/HC 還受混合、溫度、催化劑等影響。</div>
+    </section>
+
+    <section class="card" aria-labelledby="h-emissions">
+      <h2 id="h-emissions">4️⃣ 排放傾向（定性指數 0–100）</h2>
+      <div id="emissionBars"></div>
+      <canvas id="chart" width="640" height="360" role="img" aria-label="排放傾向指數隨 lambda 變化的曲線圖"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#ff6b5e"></span>CO 傾向</span>
+        <span><span class="dot" style="background:#ffc24d"></span>未燃 HC 傾向</span>
+        <span><span class="dot" style="background:#57c7ff"></span>NO<sub>x</sub> 傾向</span>
+        <span>虛線＝目前 λ</span>
+      </div>
+      <p class="note">指數由本頁簡化模型推導（CO／未燃碳比例、火焰溫度與氧可用性），<strong>不是</strong> g/km 或 ppm 的實測／法規排放預測。</p>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-why">
+    <h2 id="h-why">💡 為什麼排放會這樣變？</h2>
+    <div class="grid2">
+      <div>
+        <h3>一氧化碳 CO</h3>
+        <p class="note">富油時氧不夠把碳完全氧化成 CO<sub>2</sub>，CO 急升；λ ≥ 1 後在理想模型中歸零（真實引擎因混合不均與解離仍有少量 CO，催化轉化器再將其氧化）。</p>
+        <h3>未燃碳氫 HC</h3>
+        <p class="note">富油缺氧、以及過度貧油時火焰溫度太低造成熄火／淬熄（quench），都會讓燃料未完全燃燒而排出 HC——所以 HC 傾向呈 U 形，兩端都高。</p>
+      </div>
+      <div>
+        <h3>氮氧化物 NO<sub>x</sub></h3>
+        <p class="note">空氣中的 N<sub>2</sub> 在高溫下被氧化（熱力型 NO<sub>x</sub>，Zeldovich 機制），速率隨溫度指數上升。NO<sub>x</sub> 傾向在<strong>微貧油（λ≈1.05–1.1）</strong>最高：溫度仍高、且有多餘氧；再貧油溫度下降，NO<sub>x</sub> 反而減少——這正是貧油燃燒與 EGR（廢氣再循環降溫）的原理。</p>
+        <h3>絕熱火焰溫度</h3>
+        <p class="note">以低熱值（LHV）釋熱 ÷ 產物總熱容估計，熱容取高溫平均近似值，未計解離與散熱，屬<strong>粗略估計</strong>（真值通常低一至兩百 K）。貧油多餘空氣扮演「熱沉」，溫度明顯下降。</p>
+      </div>
+    </div>
+    <h3>燃料對照表（化學計量）</h3>
+    <div style="overflow-x:auto"><table id="fuelTable">
+      <thead><tr><th>燃料</th><th>分子式</th><th>需 O<sub>2</sub> (mol/mol)</th><th>空燃比 AFR (kg/kg)</th><th>LHV 典型值 (MJ/kg)</th><th>每 kg 燃料產 CO<sub>2</sub> (kg)</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="note">正辛烷（n-octane）只是<strong>汽油的替代模型燃料</strong>（surrogate），真實汽油是多種碳氫化合物的混合物，AFR 約 14.7。LHV 為典型表列值，依來源與燃料規格略有差異；氫氣燃燒不產 CO<sub>2</sub>，但高溫下仍可能生成 NO<sub>x</sub>。</p>
+  </section>
+</main>
+<footer>
+  <p><strong>免責聲明：</strong>本頁為教育用途的簡化模型。空燃比採空氣 O<sub>2</sub> 質量分率 23.2%、N<sub>2</sub>/O<sub>2</sub> 莫耳比 3.76 的近似；富油產物、絕熱火焰溫度與排放指數皆為示範趨勢的估計，<strong>不代表</strong>任何引擎或燃燒設備的實測排放、效率或安全數據。涉及燃燒設備的設計與操作請諮詢專業工程人員並遵循法規。</p>
+</footer>
+<script>
+"use strict";
+/* ---------- data & pure model ---------- */
+var ATOMIC={C:12.011,H:1.008,O:15.999,N:14.007};
+var AIR_O2_MASS_FRAC=0.232;      /* stated assumption */
+var N2_PER_O2=3.76;              /* argon lumped into N2 */
+var T_IN=298;                    /* K, inlet temperature */
+/* rough high-temperature mean molar heat capacities, J/mol/K */
+var CP={CO2:60,H2O:45,CO:36,O2:37,N2:35,H2:30,C:25};
+var FUELS=[
+ {id:"methane", name:"甲烷", en:"Methane", formula:"CH4", a:1,b:4,c:0, lhv:50.0, note:"天然氣主成分。AFR 約 17.2，是常見碳氫燃料中最高的之一。"},
+ {id:"propane", name:"丙烷", en:"Propane", formula:"C3H8", a:3,b:8,c:0, lhv:46.3, note:"液化石油氣（LPG）主成分，露營與家用瓦斯常見。"},
+ {id:"octane", name:"正辛烷（汽油替代燃料）", en:"n-Octane", formula:"C8H18", a:8,b:18,c:0, lhv:44.4, note:"正辛烷是汽油的替代模型燃料（surrogate），非真實汽油；其 AFR 約 15.1，真實汽油約 14.7。"},
+ {id:"ethanol", name:"乙醇", en:"Ethanol", formula:"C2H6O", a:2,b:6,c:1, lhv:26.8, note:"分子自帶氧原子，需氧量較低，AFR 約 9.0；生質乙醇常與汽油摻混（如 E10）。"},
+ {id:"methanol", name:"甲醇", en:"Methanol", formula:"CH4O", a:1,b:4,c:1, lhv:19.9, note:"含氧量更高，AFR 僅約 6.5；燃燒火焰近乎無色，具毒性。"},
+ {id:"hydrogen", name:"氫氣", en:"Hydrogen", formula:"H2", a:0,b:2,c:0, lhv:120.0, note:"無碳燃料，不產 CO2/CO；單位質量熱值最高，但體積能量密度低、高溫仍可能生成 NOx。"}
+];
+function fuelById(id){for(var i=0;i<FUELS.length;i++)if(FUELS[i].id===id)return FUELS[i];return FUELS[0];}
+function molarMass(f){return f.a*ATOMIC.C+f.b*ATOMIC.H+f.c*ATOMIC.O;}
+function stoichO2(f){return f.a+f.b/4-f.c/2;}                 /* mol O2 / mol fuel */
+function stoichAirMassPerMol(f){return stoichO2(f)*2*ATOMIC.O/AIR_O2_MASS_FRAC;} /* g air / mol fuel */
+function afrStoich(f){return stoichAirMassPerMol(f)/molarMass(f);}               /* kg air / kg fuel */
+function equivalenceRatio(lambda){return 1/lambda;}          /* phi = 1/lambda */
+function fmtCoeff(x){return (Math.round(x*100)/100).toString().replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");}
+function sub(s){var m={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉"};
+  /* only subscript digits that follow an element symbol, never coefficients like 12.5 */
+  return s.replace(/([A-Za-z])(\d+)/g,function(_,letter,digits){
+    return letter+digits.split("").map(function(d){return m[d];}).join("");
+  });}
+function equationPlain(f){
+  var lhs=f.formula+" + "+fmtCoeff(stoichO2(f))+" O2", rhs=[];
+  if(f.a>0)rhs.push((f.a===1?"":fmtCoeff(f.a)+" ")+"CO2");
+  if(f.b>0)rhs.push((f.b/2===1?"":fmtCoeff(f.b/2)+" ")+"H2O");
+  return lhs+" -> "+rhs.join(" + ");
+}
+function equationDisplay(f){return sub(equationPlain(f).replace(" -> "," → "));}
+/* Product amounts per mol fuel at given lambda.
+   Rich: simplified oxygen-allocation model (H -> H2O first, then C -> CO2/CO/unburned). */
+function products(f,lambda){
+  var o2sup=lambda*stoichO2(f), n2=N2_PER_O2*o2sup;
+  var oAtoms=f.c+2*o2sup;                       /* O atoms available */
+  var h2o=Math.min(f.b/2,oAtoms); oAtoms-=h2o;  /* H oxidised first */
+  var h2=Math.max(0,(f.b-2*h2o)/2);             /* leftover hydrogen */
+  var co2=0,co=0,unburnedC=0;
+  if(f.a>0){
+    if(oAtoms>=2*f.a){co2=f.a;oAtoms-=2*f.a;}
+    else if(oAtoms>=f.a){co2=oAtoms-f.a;co=2*f.a-oAtoms;oAtoms=0;}
+    else{co=oAtoms;unburnedC=f.a-oAtoms;oAtoms=0;}
+  }
+  var o2=oAtoms/2;                              /* excess oxygen (lean) */
+  return {CO2:co2,CO:co,H2O:h2o,H2:h2,O2:o2,N2:n2,unburnedC:unburnedC,o2Supplied:o2sup};
+}
+function atomBalance(f,lambda){
+  var p=products(f,lambda);
+  return {
+    C:{in:f.a,out:p.CO2+p.CO+p.unburnedC},
+    H:{in:f.b,out:2*p.H2O+2*p.H2},
+    O:{in:f.c+2*p.o2Supplied,out:2*p.CO2+p.CO+p.H2O+2*p.O2},
+    N:{in:2*p.N2,out:2*p.N2}
+  };
+}
+/* Effective heat release (kJ/mol fuel): LHV minus un-released chemical energy of CO / unburned C / H2. Rough. */
+function heatReleaseKJ(f,lambda){
+  var p=products(f,lambda);
+  var q=f.lhv*molarMass(f); /* MJ/kg * g/mol = kJ/mol */
+  q-=p.CO*283+p.unburnedC*393.5+p.H2*241.8;
+  return Math.max(0,q);
+}
+function adiabaticTemp(f,lambda){
+  var p=products(f,lambda);
+  var denom=p.CO2*CP.CO2+p.H2O*CP.H2O+p.CO*CP.CO+p.O2*CP.O2+p.N2*CP.N2+p.H2*CP.H2+p.unburnedC*CP.C;
+  if(denom<=0)return T_IN;
+  return T_IN+heatReleaseKJ(f,lambda)*1000/denom;
+}
+/* Qualitative 0-100 tendency indices (NOT measured emissions). */
+function emissionsIndices(f,lambda){
+  var p=products(f,lambda), t=adiabaticTemp(f,lambda);
+  var coIdx=f.a>0?100*p.CO/f.a:0;
+  var hcIdx=(f.a>0?100*p.unburnedC/f.a:100*p.H2/Math.max(1,f.b/2))
+            +Math.max(0,lambda-1.35)*70;        /* lean quench/misfire tendency */
+  var tempFactor=Math.max(0,Math.min(1,(t-1600)/700));
+  var lambdaFactor=Math.exp(-Math.pow(lambda-1.08,2)/(2*0.35*0.35));
+  var o2Factor=lambda<1?lambda*lambda:1;
+  var noxIdx=100*tempFactor*lambdaFactor*o2Factor;
+  function clamp(x){return Math.max(0,Math.min(100,x));}
+  return {CO:clamp(coIdx),HC:clamp(hcIdx),NOx:clamp(noxIdx),tempK:t};
+}
+function compute(id,lambda){
+  var f=fuelById(id),p=products(f,lambda),e=emissionsIndices(f,lambda);
+  return {fuel:f,lambda:lambda,phi:equivalenceRatio(lambda),afr:afrStoich(f)*lambda,
+    afrStoich:afrStoich(f),products:p,emissions:e,tempK:e.tempK,
+    heatKJperMol:heatReleaseKJ(f,lambda),
+    regime:lambda<0.995?"rich":(lambda>1.005?"lean":"stoich")};
+}
+
+/* ---------- UI ---------- */
+var state={fuelId:"methane",lambda:1,fuelKg:1};
+function $(id){return document.getElementById(id);}
+function stat(k,v,u){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+' <span class="u">'+(u||"")+'</span></div></div>';}
+function bar(label,value,max,color,unit){
+  var pct=max>0?Math.max(0,Math.min(100,value/max*100)):0;
+  return '<div class="bar-row"><span>'+label+'</span><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+color+'"></div></div><span>'+value.toFixed(2)+' '+unit+'</span></div>';
+}
+function buildFuelButtons(){
+  $("fuelBtns").innerHTML=FUELS.map(function(f){
+    return '<button type="button" data-fuel="'+f.id+'" aria-pressed="'+(f.id===state.fuelId)+'">'+f.name+' '+sub(f.formula)+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("fuelBtns").querySelectorAll("button"),function(btn){
+    btn.addEventListener("click",function(){setFuel(btn.getAttribute("data-fuel"));});
+  });
+}
+function buildTable(){
+  $("fuelTable").querySelector("tbody").innerHTML=FUELS.map(function(f){
+    var co2perKg=f.a*44.009/molarMass(f);
+    return "<tr><td>"+f.name+"</td><td>"+sub(f.formula)+"</td><td>"+fmtCoeff(stoichO2(f))+"</td><td>"+afrStoich(f).toFixed(1)+"</td><td>"+f.lhv.toFixed(1)+"</td><td>"+co2perKg.toFixed(2)+"</td></tr>";
+  }).join("");
+}
+function render(){
+  var r=compute(state.fuelId,state.lambda),f=r.fuel,p=r.products;
+  buildFuelButtons();
+  $("fuelNote").textContent=f.note;
+  $("equation").textContent=equationDisplay(f);
+  $("stoichStats").innerHTML=
+    stat("化學計量需氧量",fmtCoeff(stoichO2(f)),"mol O₂/mol 燃料")+
+    stat("化學計量空氣量",(stoichAirMassPerMol(f)/molarMass(f)).toFixed(2),"kg 空氣/kg 燃料")+
+    stat("化學計量空燃比 AFR",r.afrStoich.toFixed(2),"kg/kg")+
+    stat("低熱值 LHV（典型值）",f.lhv.toFixed(1),"MJ/kg")+
+    stat("莫耳質量",molarMass(f).toFixed(2),"g/mol");
+  $("lambdaOut").textContent="λ = "+state.lambda.toFixed(2)+"（φ = "+r.phi.toFixed(2)+"）";
+  var badge={rich:'<span class="badge rich">富油 rich</span>',lean:'<span class="badge lean">貧油 lean</span>',stoich:'<span class="badge stoich">化學計量 stoichiometric</span>'}[r.regime];
+  $("regimeBadge").innerHTML=badge;
+  var airKg=r.afr*state.fuelKg, energyMJ=f.lhv*state.fuelKg*(r.heatKJperMol/(f.lhv*molarMass(f)||1));
+  $("massSummary").textContent="燃燒 "+state.fuelKg+" kg "+f.name+"：需空氣約 "+airKg.toFixed(2)+" kg（實際 AFR "+r.afr.toFixed(2)+"），模型釋熱約 "+energyMJ.toFixed(1)+" MJ。";
+  $("runStats").innerHTML=
+    stat("實際空燃比",r.afr.toFixed(2),"kg/kg")+
+    stat("絕熱火焰溫度估計",Math.round(r.tempK),"K（粗略）")+
+    stat("釋熱（模型）",(r.heatKJperMol).toFixed(0),"kJ/mol 燃料")+
+    stat("過剩／不足氧",p.O2>0.001?("+"+p.O2.toFixed(2)):((state.lambda-1)*stoichO2(f)).toFixed(2),"mol O₂/mol 燃料");
+  var maxP=Math.max(p.CO2,p.CO,p.H2O,p.O2,p.N2,p.unburnedC,p.H2,0.001);
+  $("productBars").innerHTML=
+    bar("CO₂",p.CO2,maxP,"#9aa7b1","mol")+
+    bar("CO",p.CO,maxP,"#ff6b5e","mol")+
+    bar("H₂O",p.H2O,maxP,"#57c7ff","mol")+
+    bar("O₂（過剩）",p.O2,maxP,"#7ee08a","mol")+
+    bar("N₂",p.N2,maxP,"#6b7f95","mol")+
+    (p.unburnedC>0.001?bar("未燃碳代理",p.unburnedC,maxP,"#ffc24d","mol C"):"")+
+    (p.H2>0.001?bar("H₂（未燃）",p.H2,maxP,"#d9a7ff","mol"):"");
+  var e=r.emissions;
+  $("emissionBars").innerHTML=
+    bar("CO 傾向",e.CO,100,"#ff6b5e","/100")+
+    bar("未燃 HC 傾向",e.HC,100,"#ffc24d","/100")+
+    bar("NOx 傾向",e.NOx,100,"#57c7ff","/100");
+  drawChart();
+}
+function drawChart(){
+  var cv=$("chart");if(!cv||!cv.getContext)return;
+  var ctx;try{ctx=cv.getContext("2d");}catch(err){ctx=null;}
+  if(!ctx)return;
+  var dpr=window.devicePixelRatio||1, w=cv.clientWidth||640, h=300;
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+  var pad={l:38,r:12,t:14,b:34}, iw=w-pad.l-pad.r, ih=h-pad.t-pad.b;
+  var lamMin=0.6,lamMax=1.8;
+  function X(l){return pad.l+(l-lamMin)/(lamMax-lamMin)*iw;}
+  function Y(v){return pad.t+ih-v/100*ih;}
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="#4a3520";ctx.fillStyle="#cbb59b";ctx.font="12px system-ui,sans-serif";ctx.lineWidth=1;
+  [0,25,50,75,100].forEach(function(v){ctx.beginPath();ctx.moveTo(pad.l,Y(v));ctx.lineTo(w-pad.r,Y(v));ctx.stroke();ctx.fillText(String(v),8,Y(v)+4);});
+  [0.6,0.8,1.0,1.2,1.4,1.6,1.8].forEach(function(l){ctx.fillText(l.toFixed(1),X(l)-8,h-12);});
+  ctx.fillText("λ →",w-44,h-12);ctx.fillText("富油",X(0.66),pad.t+4);ctx.fillText("貧油",X(1.62),pad.t+4);
+  var series=[["CO","#ff6b5e"],["HC","#ffc24d"],["NOx","#57c7ff"]];
+  series.forEach(function(s){
+    ctx.strokeStyle=s[1];ctx.lineWidth=2.4;ctx.beginPath();
+    for(var i=0;i<=120;i++){var l=lamMin+(lamMax-lamMin)*i/120,v=emissionsIndices(fuelById(state.fuelId),l)[s[0]];
+      if(i===0)ctx.moveTo(X(l),Y(v));else ctx.lineTo(X(l),Y(v));}
+    ctx.stroke();
+  });
+  ctx.strokeStyle="#f7ead9";ctx.setLineDash([5,4]);ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(X(state.lambda),pad.t);ctx.lineTo(X(state.lambda),pad.t+ih);ctx.stroke();ctx.setLineDash([]);
+}
+function setFuel(id){state.fuelId=fuelById(id).id;render();}
+function setLambda(v){state.lambda=Math.max(0.6,Math.min(1.8,+v||1));var el=$("lambda");if(el)el.value=state.lambda;render();}
+$("lambda").addEventListener("input",function(ev){state.lambda=+ev.target.value;render();});
+$("fuelKg").addEventListener("input",function(ev){var v=parseFloat(ev.target.value);state.fuelKg=(isFinite(v)&&v>0)?Math.min(100000,v):1;render();});
+window.addEventListener("resize",drawChart);
+buildTable();render();
+window.__app={FUELS:FUELS,state:state,fuelById:fuelById,molarMass:molarMass,stoichO2:stoichO2,
+  afrStoich:afrStoich,equivalenceRatio:equivalenceRatio,equationPlain:equationPlain,equationDisplay:equationDisplay,
+  products:products,atomBalance:atomBalance,heatReleaseKJ:heatReleaseKJ,adiabaticTemp:adiabaticTemp,
+  emissionsIndices:emissionsIndices,compute:compute,setFuel:setFuel,setLambda:setLambda,render:render,
+  AIR_O2_MASS_FRAC:AIR_O2_MASS_FRAC,N2_PER_O2:N2_PER_O2};
+</script>
+</body>
+</html>
